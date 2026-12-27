@@ -22,7 +22,7 @@
     "productName": "Cursor Cat",
     "electronVersion": "45.8.2",
     "npmRebuild": false,
-    "files": ["src/**", "!src/harness.html", "assets/**", "LICENSE", "!node_modules/koffi/{build,doc,src,vendor}/**"],
+    "files": ["src/**", "!src/harness.html", "assets/**", "LICENSE"],
     "electronLanguages": ["en-US"],
     "win": { "icon": "assets/tray.ico", "target": [{ "target": "portable", "arch": ["x64"] }] },
     "portable": { "artifactName": "Cursor-Cat-${version}.exe" }
