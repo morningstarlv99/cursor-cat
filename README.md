@@ -23,7 +23,7 @@ Manual way:
 
 ### Build the .exe
 
-`npm install`, then `npm run dist`. The result is `dist/Cursor-Cat-<version>.exe`. GitHub does the same on every push (Actions → latest run → Artifacts), and pushing a tag such as `v1.3.0` publishes it as a release.
+`npm install`, then `npm run dist`. The result is `dist/Cursor-Cat-<version>.exe`. GitHub does the same on every push (Actions → latest run → Artifacts), and attaches the .exe to a release when you publish one with a tag such as `v1.3.0`. That takes about 6 minutes.
 
 ## The menu and the tray icon
 
