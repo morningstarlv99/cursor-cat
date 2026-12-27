@@ -9,11 +9,13 @@
  * Pictures of the cat go to test-rig/shots/.
  */
 'use strict';
-const { app, BrowserWindow, Menu, screen, dialog } = require('electron');
+const { app, BrowserWindow, Menu, net, screen, dialog } = require('electron');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
+const http = require('http');
 const os = require('os');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 const WIN = process.platform === 'win32';
 const SHOTS = path.join(__dirname, 'shots');
@@ -43,6 +45,21 @@ async function main() {
   const shot = async (name) => { const img = await cat.webContents.capturePage(); fs.writeFileSync(path.join(SHOTS, name + '.png'), img.toPNG()); return img; };
   await until(async () => !cat.webContents.isLoading() && await js('__ccDebug.frames > 5'));
   check('starts and draws', await js('__ccDebug.frames > 5'), process.versions.electron);
+
+  // None of this is something the cat ever does; it would matter if something got into its page.
+  let calls = 0;
+  const server = http.createServer((_q, r) => { calls++; r.setHeader('Access-Control-Allow-Origin', '*'); r.end('hello'); });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/`, page = cat.webContents.getURL();
+  await js(`fetch('${url}').catch(() => 0); new Image().src = '${url}'; 0`);
+  await net.fetch(url).catch(() => 0);
+  await sleep(500);
+  check('nothing in the app can go online', calls === 0, `${calls} requests got out`);
+  server.close();
+  const other = pathToFileURL(path.join(__dirname, '..', 'src', 'harness.html')).href;
+  await js(`window.open('${other}'); location.href = '${other}'; 0`).catch(() => 0);
+  await sleep(500);
+  check('the window cannot be sent to another page', cat.webContents.getURL() === page && BrowserWindow.getAllWindows().length === 1, `${BrowserWindow.getAllWindows().length} window(s)`);
 
   const foot = () => { const d = screen.getPrimaryDisplay(); return d.workArea.y + d.workArea.height; };
   for (const size of ['Large', 'Small', 'Medium']) {

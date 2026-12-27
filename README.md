@@ -23,7 +23,7 @@ Manual way:
 
 ### Build the .exe
 
-`npm install`, then `npm run dist`. The result is `dist/Cursor-Cat-<version>.exe`. GitHub does the same on every push (Actions → latest run → Artifacts), and attaches the .exe to a release when you publish one with a tag such as `v1.3.0`. That takes about 6 minutes.
+`npm install`, then `npm run dist`. The result is `dist/Cursor-Cat-<version>.exe`. GitHub does the same on every push (Actions → latest run → Artifacts), and attaches the .exe to a release when you publish one with a tag such as `v1.3.1`. That takes about 6 minutes.
 
 ## The menu and the tray icon
 
@@ -62,10 +62,11 @@ Sounds are synthesized (no audio files); mute them from the menu.
 ## Safety — what this app actually does
 
 - **`Start Cursor Cat.bat`** (readable in Notepad): checks for Node.js → if missing, installs official Node.js LTS via Microsoft's `winget` → `npm install` downloads two pinned packages from the official npm registry, **Electron 45.8.2** (the engine, fetched from Electron's GitHub releases) and **koffi 3.5.1** (lets the cat ask Windows whether an app is full screen) → launches. **No admin rights requested.**
-- **Zero network at runtime.** The cat is drawn in code; sounds are synthesized; no telemetry, no auto-update. Block `electron.exe` in Windows Firewall and it behaves identically.
+- **Zero network at runtime.** The cat is drawn in code; sounds are synthesized; no telemetry, no auto-update. The app also cuts itself off: no address resolves inside it, so not even Electron's own background requests get out, and `npm run smoke` checks that.
 - **Touches only:** its own folder, a small `prefs.json` in `%APPDATA%\cursor-cat` (your menu choices), one Windows startup entry if you turn on **Start with Windows** (turning it off removes it), and the cursor position, which it checks about 60 times a second to follow you. Once a second it also checks the size and type of the window in front, to notice full-screen apps; never its title or contents. **No keyboard or mouse hooks.** It never reads files, keystrokes, or screen contents.
 - Windows SmartScreen may warn on first run of a `.bat` — normal for any unsigned script; right-click → Edit to read it first.
-- Plain-text source — audit `src/main.js`, `src/renderer.js`, `src/preload.js` anytime. The renderer runs with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`.
+- Plain-text source — audit `src/main.js`, `src/renderer.js`, `src/preload.js` anytime. The renderer runs with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, and can't leave its own page.
+- The .exe has Electron's developer switches turned off, so another program can't use it to run code of its own, and it refuses to start if the code inside has been altered.
 
 ## Tests
 
@@ -94,6 +95,7 @@ src/harness.html         dev/test harness (not needed to run)
 assets/tray.ico          system-tray icon, 8 sizes (Windows picks per DPI)
 assets/tray.png          256px icon (fallback / non-Windows)
 tools/make_tray_icon.py  regenerates both icons from code
+tools/packager/          the tool that builds the .exe, every part pinned by checksum
 test-rig/                npm test, npm run smoke, the manual Windows checklist
 .github/workflows/       tests and the .exe build on GitHub
 ```

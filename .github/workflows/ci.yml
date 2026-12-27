@@ -28,6 +28,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm audit
+      - run: npm audit --prefix tools/packager
       - run: node test-rig/main.test.js
       - name: The real app on a real desktop
         run: npm run smoke
@@ -43,6 +44,18 @@ jobs:
           Start-Sleep 2
           Get-Content err.txt
           if (Select-String -Path err.txt -Pattern "cursor-cat" -SimpleMatch -Quiet) { throw "the app reported a problem" }
+          # one changed letter in a comment inside the package must be enough to stop it
+          Copy-Item dist/win-unpacked altered -Recurse
+          $asar = "$pwd/altered/resources/app.asar"
+          $bytes = [IO.File]::ReadAllBytes($asar)
+          $at = [Text.Encoding]::Latin1.GetString($bytes).IndexOf("One cat, ever")
+          if ($at -lt 0) { throw "nothing to alter" }
+          $bytes[$at] = [byte][char]"o"
+          [IO.File]::WriteAllBytes($asar, $bytes)
+          $p = Start-Process "altered/Cursor Cat.exe" -PassThru -RedirectStandardError altered.txt
+          Start-Sleep 8
+          if (-not $p.HasExited) { throw "an altered app still runs" }
+          "an altered app stops at once: $(Get-Content altered.txt | Select-Object -First 1)"
           $exe = Get-Item dist/Cursor-Cat-*.exe
           "{0}: {1:N0} MB" -f $exe.Name, ($exe.Length / 1MB)
           Start-Process $exe

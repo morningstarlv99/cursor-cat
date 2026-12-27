@@ -10,7 +10,7 @@
 // window is also non-focusable, so even a click on the cat never pulls focus
 // away from the app you're typing in.
 
-const { app, BrowserWindow, screen, Tray, Menu, ipcMain, nativeImage, dialog } = require('electron');
+const { app, BrowserWindow, screen, session, Tray, Menu, ipcMain, nativeImage, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { nextSolid, strip } = require('./hittest');
@@ -25,6 +25,12 @@ const APP_ID = 'com.morningstar.cursor-cat';
 // The purr starts on hover and the goodbye meow on a menu click — neither is a
 // gesture inside the page, so without this Chromium may leave audio suspended.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+// This app never goes online, and these make sure of it: no address resolves, not
+// even a numeric one, and no proxy is asked instead. It covers Chromium's own
+// background requests as well as anything the page could try.
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+app.commandLine.appendSwitch('no-proxy-server');
 
 // Last-resort 16px cat face, so the tray can never end up as a blank square
 // even if assets/ goes missing. Regenerate with tools/make_tray_icon.py.
@@ -106,7 +112,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: true,
       backgroundThrottling: false,
-      spellcheck: false             // or Chromium downloads a dictionary at startup; this app never goes online
+      spellcheck: false
     }
   });
   winBounds = win.getBounds();
@@ -123,6 +129,8 @@ function createWindow() {
   wc.on('preload-error', (_e, _p, err) => fatal(`Cursor Cat couldn't connect to its window (${err && err.message}).`));
   wc.on('did-fail-load', (_e, code, desc) => { if (code !== -3) fatal(`Cursor Cat couldn't load its window (${desc}).`); });
   wc.on('render-process-gone', (_e, details) => onRendererGone(details));
+  wc.on('will-navigate', (e) => e.preventDefault());            // it only ever shows its own page
+  wc.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.on('unresponsive', () => { rendererLive = false; applySolid(false); });
   win.on('responsive', () => { rendererLive = true; });
   win.on('closed', () => { win = null; });
@@ -323,6 +331,8 @@ function quitApp() {
 /* ---------------- start ---------------- */
 function start() {
   app.setAppUserModelId(APP_ID);   // distinct Windows identity for the tray entry
+  session.defaultSession.setSpellCheckerEnabled(false);         // or Chromium tries to download a dictionary
+  session.defaultSession.setPermissionRequestHandler((_wc, _what, answer) => answer(false));
   loadPrefs();
   probe = createProbe();
   createWindow();

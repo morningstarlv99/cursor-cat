@@ -1,0 +1,13 @@
+{
+  "name": "cursor-cat-packager",
+  "private": true,
+  "description": "The tool that makes the .exe, kept apart so that running the cat does not install it",
+  "devDependencies": {
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "tar": "8.2.2",
+    "semver@^7": "7.8.6",
+    "minimatch@>=9": "11.0.28"
+  }
+}

@@ -43,6 +43,7 @@ function fakeElectron(opt = {}) {
     send(ch, ...a) { log.sends.push([ch, ...a]); }
     isDestroyed() { return false; }
     reload() { log.reloads++; }
+    setWindowOpenHandler(fn) { log.windowOpen = fn; }
   }
   class BrowserWindow extends EventEmitter {
     constructor(o) { super(); this.opts = o; this.bounds = { x: o.x, y: o.y, width: o.width, height: o.height }; this.webContents = new WebContents(); log.windows.push(this); }
@@ -80,9 +81,10 @@ function fakeElectron(opt = {}) {
   const ipcMain = { on: (ch, fn) => { handlers[ch] = fn; }, handle: (ch, fn) => { invokers[ch] = fn; } };
   const img = { isEmpty: () => false, resize() { return this; } };
   const nativeImage = { createFromPath: () => img, createFromDataURL: () => img };
+  const session = { defaultSession: { setSpellCheckerEnabled: (v) => { log.spellcheck = v; }, setPermissionRequestHandler: (fn) => { log.permission = fn; } } };
   const dialog = { showMessageBox: (o) => { log.dialogs.push(o); return Promise.resolve({ response: 0 }); } };
   return {
-    electron: { app, BrowserWindow, screen, Tray, Menu, ipcMain, nativeImage, dialog },
+    electron: { app, BrowserWindow, screen, session, Tray, Menu, ipcMain, nativeImage, dialog },
     log, handlers, invokers, app, screen, display,
     setCursor: (x, y) => { cursor = { x, y }; },
     get win() { return log.windows[0]; },
@@ -132,7 +134,12 @@ const inRect = (f, dx = 0) => f.setCursor(960 + dx, 867 + 100);   // a point ins
     const o = f.win.opts, wp = o.webPreferences;
     check('M2', 'window is non-focusable (a click on the cat never takes focus)', o.focusable === false, `focusable=${o.focusable}`);
     check('M3', 'renderer is isolated + sandboxed, no node', wp.contextIsolation === true && wp.nodeIntegration === false && wp.sandbox === true);
-    check('M44', 'no spell-check dictionary download: the app never goes online', wp.spellcheck === false);
+    check('M44', 'no spell-check dictionary download', wp.spellcheck === false && f.log.spellcheck === false);
+    check('M45', 'the app is cut off from every network', f.log.switches['host-resolver-rules'] === 'MAP * ~NOTFOUND' && 'no-proxy-server' in f.log.switches);
+    let stopped = false, granted = null;
+    f.win.webContents.emit('will-navigate', { preventDefault: () => { stopped = true; } });
+    f.log.permission(null, 'media', (v) => { granted = v; });
+    check('M46', 'its page can go nowhere else, open nothing and get no permissions', stopped && f.log.windowOpen().action === 'deny' && granted === false);
     check('M4', 'strip: full width, feet 165 px down, only 10 px into the taskbar',
       o.width === 1920 && o.height === 175 && o.y === 1032 - 165, `w=${o.width} h=${o.height} y=${o.y}`);
     check('M5', 'starts click-through, and never asks for forwarded mouse (no global mouse hook)',

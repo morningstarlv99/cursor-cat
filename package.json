@@ -1,13 +1,13 @@
 {
   "name": "cursor-cat",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Cursor Cat — a kawaii cat that lives on your taskbar and follows your cursor",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "test": "node test-rig/test.js",
     "smoke": "electron test-rig/smoke.js",
-    "dist": "npx --yes electron-builder@26.18.0 --win portable --publish never"
+    "dist": "npm ci --prefix tools/packager --no-audit --no-fund && node tools/packager/node_modules/electron-builder/cli.js --win portable --publish never"
   },
   "author": "Morningstar",
   "license": "MIT",
@@ -24,6 +24,13 @@
     "npmRebuild": false,
     "files": ["src/**", "!src/harness.html", "assets/**", "LICENSE"],
     "electronLanguages": ["en-US"],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
     "win": { "icon": "assets/tray.ico", "target": [{ "target": "portable", "arch": ["x64"] }] },
     "portable": { "artifactName": "Cursor-Cat-${version}.exe" }
   }
