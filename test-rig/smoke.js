@@ -74,11 +74,13 @@ async function main() {
     check('hides for a borderless window over the whole display', !cat.isVisible(), JSON.stringify(w.getBounds()));
     w.destroy(); await until(() => cat.isVisible(), 4000);
 
+    const FOLDER = 'C:\\My Apps\\cursor cat';            // spaces are what breaks a badly quoted entry
+    app.getAppPath = () => FOLDER;
     const before = runKey();
     item('Start with Windows').click();
     const on = runKey(), ticked = item('Start with Windows').checked;
-    check('Start with Windows writes a startup entry with the folder quoted', on !== before && on.includes('"' + app.getAppPath() + '"') && ticked,
-      on.split('\n').filter(l => !before.includes(l.trim())).join(' ').trim());
+    check('Start with Windows writes a startup entry with the folder quoted', on !== before && on.includes(`electron.exe" "${FOLDER}"`) && ticked,
+      on.split(/\r?\n/).filter(l => l.includes('REG_SZ') && !before.includes(l)).join(' ').trim());
     item('Start with Windows').click();
     check('turning it off removes the entry', runKey() === before && !item('Start with Windows').checked);
   }

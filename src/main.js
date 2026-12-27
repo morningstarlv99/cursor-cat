@@ -233,12 +233,12 @@ function setSize(id) { choose('size', id); sendBounds(); }
 function setDisplay(id) { choose('display', id); sendBounds(); }
 function setHideFullscreen(v) { choose('hideFullscreen', !!v); lastProbe = 0; }   // take effect on the next poll
 
-// Start with Windows. From source, the app folder is an argument to electron.exe and
-// needs its own quotes, or a path with spaces is split and the login launch fails.
+// Start with Windows. From source, the app folder is an argument to electron.exe. It is
+// passed bare: Electron quotes arguments itself, and quotes of ours would end up in the path.
 // The portable .exe unpacks itself to a temp folder, so point at the real file.
 const loginItem = () => app.isPackaged
   ? { path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath, args: [] }
-  : { path: process.execPath, args: ['"' + app.getAppPath() + '"'] };
+  : { path: process.execPath, args: [app.getAppPath()] };
 function startsAtLogin() { try { return !!app.getLoginItemSettings(loginItem()).openAtLogin; } catch (_) { return false; } }
 function setStartAtLogin(v) {
   try { app.setLoginItemSettings({ ...loginItem(), openAtLogin: !!v }); } catch (err) { console.error('start at login failed:', err.message); }

@@ -342,9 +342,9 @@ const inRect = (f, dx = 0) => f.setCursor(960 + dx, 867 + 100);   // a point ins
       as('win32'); const g = await boot(), item = () => g.menuItem('Start with Windows');
       const off = item().checked === false;
       item().click();
-      const on = g.log.login.openAtLogin === true && g.log.login.args[0] === '"C:\\My Apps\\cursor-cat"' && item().checked === true;
+      const on = g.log.login.openAtLogin === true && g.log.login.args[0] === 'C:\\My Apps\\cursor-cat' && item().checked === true;
       item().click();
-      check('M34', 'Start with Windows toggles both ways, quotes a folder with spaces, and is hidden elsewhere', hidden && off && on && g.log.login.openAtLogin === false);
+      check('M34', 'Start with Windows toggles both ways, passes the folder as one bare argument, and is hidden elsewhere', hidden && off && on && g.log.login.openAtLogin === false);
     } finally { Object.defineProperty(process, 'platform', real); }
   }
 
@@ -413,8 +413,8 @@ const inRect = (f, dx = 0) => f.setCursor(960 + dx, 867 + 100);   // a point ins
   {
     const { isFullScreen } = require('../src/fullscreen');
     const m = { left: 0, top: 0, right: 1920, bottom: 1080 }, w = (o) => ({ rect: m, monitor: m, style: 0, cls: 'Game', ...o });
-    check('M42', 'full screen: covers the display with no title bar, and is not the desktop',
-      isFullScreen(w()) && !isFullScreen(w({ style: 0x00CF0000 })) && !isFullScreen(w({ cls: 'WorkerW' })) && !isFullScreen(w({ rect: { ...m, bottom: 1032 } })) && !isFullScreen(null));
+    check('M42', 'full screen: covers the display, and is neither a maximized window nor the desktop',
+      isFullScreen(w()) && isFullScreen(w({ style: 0x00CF0000 })) && !isFullScreen(w({ style: 0x01CF0000 })) && !isFullScreen(w({ cls: 'WorkerW' })) && !isFullScreen(w({ rect: { ...m, bottom: 1032 } })) && !isFullScreen(null));
   }
 
   /* M43 — the launcher asks for the engine this version uses */

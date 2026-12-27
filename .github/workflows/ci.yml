@@ -32,6 +32,30 @@ jobs:
       - name: The real app on a real desktop
         run: npm run smoke
       - run: npm run dist
+      - name: The finished .exe starts and keeps running
+        shell: pwsh
+        run: |
+          # unpacked first: its messages can be read, and it must find the full-screen check inside the package
+          $p = Start-Process "dist/win-unpacked/Cursor Cat.exe" -PassThru -RedirectStandardError err.txt -RedirectStandardOutput out.txt
+          Start-Sleep 8
+          if ($p.HasExited) { throw "the unpacked app exited with $($p.ExitCode)" }
+          Get-Process "Cursor Cat" | Stop-Process -Force
+          Start-Sleep 2
+          Get-Content err.txt
+          if (Select-String -Path err.txt -Pattern "cursor-cat" -SimpleMatch -Quiet) { throw "the app reported a problem" }
+          $exe = Get-Item dist/Cursor-Cat-*.exe
+          "{0}: {1:N0} MB" -f $exe.Name, ($exe.Length / 1MB)
+          Start-Process $exe
+          $t = 0; while (-not (Get-Process "Cursor Cat" -ErrorAction SilentlyContinue) -and $t -lt 60) { Start-Sleep 1; $t++ }
+          "running after $t s"
+          Start-Sleep 8
+          if (-not (Get-Process "Cursor Cat" -ErrorAction SilentlyContinue)) { throw "the .exe is not running" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("$pwd/test-rig/shots/desktop.png")
+          Get-Process "Cursor Cat" | Stop-Process -Force
       - uses: actions/upload-artifact@v7
         if: always()
         with:

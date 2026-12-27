@@ -7,17 +7,19 @@
 // createProbe() returns null and the menu simply doesn't offer the option.
 'use strict';
 
-const WS_CAPTION = 0x00C00000;   // both bits set = the window still has a title bar
+const WS_MAXIMIZE = 0x01000000;
+const WS_CAPTION = 0x00C00000;   // both bits set = Windows treats it as having a title bar
 const SHELL = new Set([          // Windows' own full-display surfaces: desktop, Start, task view, Alt+Tab
   'Progman', 'WorkerW', 'Shell_TrayWnd', 'Windows.UI.Core.CoreWindow', 'XamlExplorerHostIslandWindow',
   'MultitaskingViewFrame', 'ForegroundStaging', 'TaskSwitcherWnd'
 ]);
 
 // w: { rect, monitor, style, cls }, rects as { left, top, right, bottom } in physical pixels.
-// A maximized window also fills the display when the taskbar auto-hides, but it keeps its title bar.
+// A maximized window also fills the display when the taskbar auto-hides, so those don't count. The title
+// bar flag alone proves nothing: Electron and Chromium keep it on borderless windows that have none.
 function isFullScreen(w) {
   if (!w || SHELL.has(w.cls)) return false;
-  if ((w.style & WS_CAPTION) === WS_CAPTION) return false;
+  if ((w.style & WS_MAXIMIZE) && (w.style & WS_CAPTION) === WS_CAPTION) return false;
   const r = w.rect, m = w.monitor;
   return r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom;
 }
