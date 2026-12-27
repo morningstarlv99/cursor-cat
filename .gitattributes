@@ -1,0 +1,5 @@
+* text=auto
+# cmd.exe can miss a goto label in a file with Unix line endings
+*.bat text eol=crlf
+*.ico binary
+*.png binary

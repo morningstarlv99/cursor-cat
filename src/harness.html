@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<!-- Dev/test harness for the taskbar cat: the real renderer.js on a fake desktop,
+     with a mocked bridge that behaves like main.js — same 60 Hz pointer poll,
+     same deduped cursor stream, and the same hit-test module (hittest.js) deciding
+     hover. The pet window is a full-width strip pinned at the taskbar line that
+     NEVER moves; the cat travels by drawing at different canvas x.
+     Used by test-rig/renderer.test.js; also fine to open by hand. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+    background: linear-gradient(160deg, #24406b 0%, #35507e 60%, #24406b 100%);
+    -webkit-user-select:none; user-select:none; }
+  #taskbar { position:absolute; left:0; right:0; bottom:0; height:48px;
+    background:rgba(14,20,34,0.92); border-top:1px solid rgba(255,255,255,0.08);
+    display:flex; align-items:center; gap:14px; padding-left:14px; }
+  .ticon { width:24px; height:24px; border-radius:6px; background:#5b6b86; }
+  #fakecursor { position:absolute; left:0; top:0; width:17px; height:24px; z-index:99; pointer-events:none;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5)); }
+  #petwin { position:absolute; left:0; width:100%; }
+  #cv { position:absolute; inset:0; pointer-events:none; }
+  #cat { position:absolute; left:0; top:0; pointer-events:auto; }
+</style>
+</head>
+<body>
+  <div id="taskbar">
+    <div class="ticon" style="background:#e8734a"></div>
+    <div class="ticon" style="background:#4a90e2"></div>
+    <div class="ticon" style="background:#42b06a"></div>
+    <div class="ticon" style="background:#b563d6"></div>
+  </div>
+  <svg id="fakecursor" viewBox="0 0 17 24"><path d="M1 1 L1 19 L5.5 15 L8.5 22 L11.5 20.5 L8.5 13.5 L15 13.5 Z" fill="white" stroke="black" stroke-width="1.2"/></svg>
+
+  <div id="petwin"><canvas id="cv"></canvas><div id="cat"></div></div>
+
+  <script src="hittest.js"></script>
+  <script>
+    (function () {
+      // mirrors main.js
+      const TASKBAR = 48, POLL_MS = 16;
+      const W = innerWidth, H = innerHeight, footY = H - TASKBAR;
+      const pet = document.getElementById('petwin');
+      let petTop = 0, geom = null;
+      function layout(scale) {
+        const s = ccHitTest.strip(scale); petTop = footY - s.footFromTop;
+        pet.style.top = petTop + 'px'; pet.style.height = s.height + 'px';
+        geom = { h: s.height, footFromTop: s.footFromTop, scale };
+      }
+      layout(1);
+      const fc = document.getElementById('fakecursor');
+
+      const cb = {};
+      let prefs = { sounds: false, paused: false };
+      let rect = null, solid = false, live = true, leaving = false, hidden = false;
+      let cur = { x: W / 2, y: footY - 200 }, last = { x: null, y: null }, resync = true;
+
+      const H$ = window.__harness = {
+        footY, get petTop() { return petTop; }, solidLog: [], menuOpened: 0, cursorSends: 0,
+        get solid() { return solid; }, get rect() { return rect && { ...rect }; }, get prefs() { return { ...prefs }; }
+      };
+
+      window.catBridge = {
+        onCursor: f => { cb.cursor = f; },
+        onPrefs: f => { cb.prefs = f; },
+        onBounds: f => { cb.bounds = f; setTimeout(() => f({ w: W, footY, ...geom }), 0); },
+        onHover: f => { cb.hover = f; },
+        onHidden: f => { cb.hidden = f; },
+        onPing: f => { cb.ping = f; },
+        onFarewell: f => { cb.farewell = f; },
+        getPrefs: async () => ({ ...prefs }),
+        setRect: r => { rect = { x: r.x, y: r.y, w: r.w, h: r.h }; },
+        openMenu: () => { H$.menuOpened++; }
+      };
+
+      function applySolid(s) {
+        if (s === solid) return;
+        solid = s; H$.solidLog.push(s);
+        if (cb.hover) cb.hover(s);
+      }
+      // main.js pollCursor(), with the page standing in for the display
+      function poll() {
+        if (hidden) return;
+        const moved = cur.x !== last.x || cur.y !== last.y;
+        applySolid(ccHitTest.nextSolid(solid, cur.x, cur.y - petTop, rect, moved, live && !leaving));
+        last = { x: cur.x, y: cur.y };
+        if ((!moved && !resync) || prefs.paused || !cb.cursor) return;
+        resync = !live;
+        H$.cursorSends++; cb.cursor(cur.x, cur.y);
+      }
+      setInterval(poll, POLL_MS);
+
+      window.__driveCursor = (x, y) => {
+        cur = { x, y };
+        fc.style.transform = `translate(${x}px, ${y}px)`;
+        poll();
+      };
+      window.__setPrefs = (p) => {
+        const was = prefs.paused;
+        prefs = { ...prefs, ...p };
+        if (was && !prefs.paused) resync = true;   // main.js re-syncs on resume
+        if (cb.prefs) cb.prefs({ ...prefs });
+      };
+      window.__ping = () => { if (prefs.paused) H$.menuOpened++; else if (cb.ping) cb.ping(); };
+      window.__farewell = () => { leaving = true; applySolid(false); if (cb.farewell) cb.farewell(); };
+      window.__hidden = (h) => { hidden = h; applySolid(false); if (cb.hidden) cb.hidden(h); if (!h) resync = true; };
+      window.__rendererLive = (v) => { live = v; poll(); };
+      // a display change: main.js re-sends bounds (here: a narrower or wider "display")
+      window.__bounds = (w, scale = 1) => {
+        rect = null; applySolid(false);              // main.js sendBounds(): forget the stale box, let go of the mouse
+        layout(scale);
+        if (cb.bounds) cb.bounds({ w, footY, ...geom });
+        resync = true;
+      };
+    })();
+  </script>
+  <script src="renderer.js"></script>
+</body>
+</html>
