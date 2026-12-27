@@ -14,7 +14,7 @@ It sits on the taskbar line, walks/dashes left–right to stay under your cursor
 
 ## Run it (Windows)
 
-**Easiest:** download `Cursor-Cat-….exe` from this repository's **Releases** page and double-click it. Nothing to install. Windows will say it doesn't recognise the app, because the file isn't signed (signing costs money): **More info → Run anyway**. Prefer to build it yourself? See [Build the .exe](#build-the-exe).
+**Easiest:** download `Cursor-Cat-….exe` from the [latest release](https://github.com/morningstarlv99/cursor-cat/releases/latest) and double-click it. Nothing to install. Windows will say it doesn't recognise the app, because the file isn't signed (signing costs money): **More info → Run anyway**. Prefer to build it yourself? See [Build the .exe](#build-the-exe).
 
 **From the source folder:** double-click **`Start Cursor Cat.bat`** — it launches instantly if the engine is already installed (otherwise it sets it up once, ~1–2 min). Want it at every login? Double-click **`Add To Startup.bat`** once.
 
