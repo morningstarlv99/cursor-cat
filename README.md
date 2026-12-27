@@ -2,6 +2,8 @@
 
 A tiny **kawaii cat that lives on your taskbar** and follows your cursor along it — grey cap and ears, white body, big glossy eyes, pink blush. Fully procedural (drawn from math every frame, no image files), so it stays smooth on any refresh rate.
 
+![The cat wakes up on a taskbar, runs after the pointer, waves, meows with a heart, then falls asleep again](docs/cursor-cat.gif)
+
 It sits on the taskbar line, walks/dashes left–right to stay under your cursor, waves a paw when you hover near it, dozes with floating Zzz's when you're idle, and pops little **!** / **!?** and ♥ emote bubbles.
 
 **New in 1.3:** choose the cat's **size**, its **volume** and which **display** it lives on · it steps out of the way of **full-screen** videos, slideshows and games · a single **.exe** that needs no setup · up-to-date Electron.
